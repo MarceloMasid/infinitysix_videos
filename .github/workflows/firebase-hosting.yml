@@ -43,6 +43,22 @@ jobs:
           curl -fsS -H "Authorization: Bearer $TOKEN" \
             https://firebasehosting.googleapis.com/v1beta1/projects/464963557040/sites/infinitysix-videos |
             jq -e '.defaultUrl == "https://infinitysix-videos.web.app"'
-      - name: Publicar somente com confirmação manual
-        if: github.event_name == 'workflow_dispatch' && inputs.publicar
+      - name: Publicar no Firebase Hosting
+        if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.publicar)
         run: npx --yes firebase-tools@15.38.1 deploy --only hosting --project infinitysix-videos --non-interactive
+      - name: Verificar arquivos publicados no domínio oficial
+        if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.publicar)
+        run: |
+          set -eu
+          for file in index.html login.js fone.webp perfume.webp tenis.webp; do
+            route="$file"
+            if [ "$file" = index.html ]; then route=""; fi
+            for attempt in 1 2 3 4 5; do
+              if curl -fsS --max-time 20 "https://infinitysix-videos.web.app/$route?check=$GITHUB_SHA-$attempt" -o "$RUNNER_TEMP/check" && cmp -s "public/$file" "$RUNNER_TEMP/check"; then
+                echo "OK $file"
+                break
+              fi
+              if [ "$attempt" = 5 ]; then echo "Falha ao verificar $file"; exit 1; fi
+              sleep 6
+            done
+          done
