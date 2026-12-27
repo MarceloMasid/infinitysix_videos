@@ -1,0 +1,48 @@
+name: Infinity Six Hosting
+on:
+  push:
+    branches: [main]
+    paths: ['public/**', 'firebase.json', '.github/workflows/firebase-hosting.yml']
+  workflow_dispatch:
+    inputs:
+      publicar:
+        description: Publicar no site oficial
+        type: boolean
+        default: false
+permissions:
+  contents: read
+  id-token: write
+concurrency:
+  group: infinitysix-hosting
+  cancel-in-progress: false
+jobs:
+  hosting:
+    if: github.repository_id == '1514124572' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          persist-credentials: false
+      - name: Verificar arquivos
+        run: |
+          node --check public/login.js
+          test -s public/index.html
+          jq -e '.hosting.site == "infinitysix-videos" and .hosting.public == "public"' firebase.json
+      - id: auth
+        uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093
+        with:
+          project_id: infinitysix-videos
+          workload_identity_provider: projects/464963557040/locations/global/workloadIdentityPools/infinitysix-pool/providers/github-provider
+          service_account: github-deploy@infinitysix-videos.iam.gserviceaccount.com
+          token_format: access_token
+      - name: Conferir acesso ao Hosting
+        env:
+          TOKEN: ${{ steps.auth.outputs.access_token }}
+        run: |
+          curl -fsS -H "Authorization: Bearer $TOKEN" \
+            https://firebasehosting.googleapis.com/v1beta1/projects/464963557040/sites/infinitysix-videos |
+            jq -e '.defaultUrl == "https://infinitysix-videos.web.app"'
+      - name: Publicar somente com confirmação manual
+        if: github.event_name == 'workflow_dispatch' && inputs.publicar
+        run: npx --yes firebase-tools@15.38.1 deploy --only hosting --project infinitysix-videos --non-interactive
