@@ -1,0 +1,11 @@
+# Apenas os arquivos de distribuição e a configuração do Hosting.
+*
+!/.gitignore
+!/firebase.json
+!/public/
+/public/*
+!/public/index.html
+!/public/login.js
+!/public/fone.webp
+!/public/perfume.webp
+!/public/tenis.webp
