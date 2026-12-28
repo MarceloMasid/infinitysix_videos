@@ -21,6 +21,13 @@
           }
         ]
       }
+    ],
+    "redirects": [
+      {
+        "source": "/form",
+        "destination": "https://docs.google.com/forms/d/e/1FAIpQLSfqyM23fTRF4XnaEiVXWNtxaYTpfIu38iC7Ow-3IyVwpy9U7g/viewform",
+        "type": 302
+      }
     ]
   }
 }
